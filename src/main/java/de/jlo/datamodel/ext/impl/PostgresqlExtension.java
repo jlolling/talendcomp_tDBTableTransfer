@@ -54,6 +54,7 @@ public class PostgresqlExtension extends GenericDatabaseExtension {
 				"array_agg", 
 				"date_trunc", 
 				"date_trunc",
+				"default",
 				"substring",
 				"regexp_replace",
 				"regexp_matches",

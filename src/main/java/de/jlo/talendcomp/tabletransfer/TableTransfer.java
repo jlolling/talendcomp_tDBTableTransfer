@@ -691,10 +691,8 @@ public class TableTransfer {
 			if (currentBatchCount > 0 && returnCode != RETURN_CODE_ERROR_OUTPUT) {
 				// the batch has still some cached records and must send to the database
 				// and the write has not been stopped by an error
+				info("Write last remaining (" + currentBatchCount + ") records...");
 				try {
-					if (isDebugEnabled()) {
-						debug("write execute final insert batch");
-					}
 					targetPreparedStatement.executeBatch();
 					countInsertsInDB += currentBatchCount;
 					if (doCommit && autocommit == false) {
@@ -1714,7 +1712,7 @@ public class TableTransfer {
 					fileQueue.drainTo(queueObjects, batchSize);
 					for (Object item : queueObjects) {
 						if (item == closeFlag) {
-							debug("Write file thread: Stop flag received.");
+							info("Write file thread: Stop flag received.");
 							endFlagReceived = true;
 							break;
 						} else {
@@ -1750,7 +1748,7 @@ public class TableTransfer {
 			runningFile = false;
 			// a warning (e.g. a tolerated table write error) does not affect the completeness of the file
 			if (returnCode == RETURN_CODE_OK || returnCode == RETURN_CODE_WARN) {
-				debug("Finished write data into file " + backupFile.getAbsolutePath() + ", count rows:"
+				info("Finished write data into file " + backupFile.getAbsolutePath() + ", count rows:"
 						+ countFileRows);
 				debug("Rename tmp file: " + backupFileTmp.getAbsolutePath() + " to target file: "
 						+ backupFile.getAbsolutePath());
@@ -1759,13 +1757,13 @@ public class TableTransfer {
 				}
 				backupFileTmp.renameTo(backupFile);
 			} else if (returnCode == RETURN_CODE_ERROR_INPUT) {
-				debug("Finished write data into file " + backupFile.getAbsolutePath() + ", count rows:"
+				info("Finished write data into file " + backupFile.getAbsolutePath() + ", count rows:"
 						+ countFileRows);
 				warn("Read has been failed. Rename file as error file.", null);
 				final File errorFile = new File(backupFile.getAbsolutePath() + ".error");
 				backupFileTmp.renameTo(errorFile);
 			} else if (returnCode == RETURN_CODE_ERROR_OUTPUT) {
-				debug("Finished write data into file " + backupFile.getAbsolutePath() + ", count rows:"
+				info("Finished write data into file " + backupFile.getAbsolutePath() + ", count rows:"
 						+ countFileRows);
 				warn("Write to file has been failed. Rename file as error file.", null);
 				final File errorFile = new File(backupFile.getAbsolutePath() + ".error");

@@ -46,6 +46,7 @@ public class MySQLExtension extends GenericDatabaseExtension {
 		addSQLKeyword("date_sub");
 		addSQLKeyword("datediff");
 		addSQLKeyword("makedate");
+		addSQLKeyword("default");
 	}
 	
 	@Override

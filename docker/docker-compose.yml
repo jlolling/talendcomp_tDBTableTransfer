@@ -4,7 +4,7 @@
 services:
   postgres:
     image: postgres:17
-    container_name: tabletransfer-postgres
+    container_name: talendcomp_tDBTableTransfer
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres

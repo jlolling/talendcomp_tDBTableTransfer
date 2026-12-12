@@ -1198,7 +1198,25 @@ public class TableTransfer {
 		if (targetTable.getFieldCount() == 0) {
 			throw new Exception("Target table has NO fields!");
 		}
+		if (runOnlyUpdates) {
+			checkKeyForUpdateMode(targetTable);
+		}
 		return targetTable;
+	}
+
+	/**
+	 * The update mode identifies the rows to update by the key fields (primary key or first unique index).
+	 * Without key fields the generated update statement would have no where clause and would overwrite all rows of the table.
+	 *
+	 * @param table the target table as used to build the statement (excluded fields are already removed)
+	 * @throws Exception if the table has no key fields
+	 */
+	static void checkKeyForUpdateMode(SQLTable table) throws Exception {
+		if (table.hasPrimaryKeyFields() == false) {
+			throw new Exception("Update mode (Only Update, No Insert) is not possible for target table: " + table.getAbsoluteName()
+					+ " because it has no primary key or unique index, or the key fields are excluded."
+					+ " Without key fields the update would change all rows of the table.");
+		}
 	}
 
 	protected Statement createSourceSelectStatement() throws Exception {

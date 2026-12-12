@@ -2,7 +2,7 @@
 
 Talend component to copy a table or the result of a query from one database into a table of another (or the same) database, or into a CSV file, as fast as possible.
 
-> **Applies to:** component version 17.1 (`pom.xml`), code state December 2026.
+> **Applies to:** component version 17.2 (`pom.xml`), code state December 2026.
 > **Variants:** this document describes the generic component `tDBTableTransfer`. The database-specific variants share almost all settings and are described as differences only:
 >
 > | Component | Target database | Palette | Documentation |
@@ -80,97 +80,107 @@ With the default settings the transfer fails before writing anything if the colu
 
 ## Basic settings
 
-All text fields are Java expressions: strings need double quotes, context variables and `globalMap` expressions are allowed.
+The column *Input* names the kind of field:
+
+| Input | Meaning |
+|---|---|
+| **Java code** (type) | Text field. The content is put into the generated job code as a Java expression of the given type: text in double quotes (`"country"`), numbers without. Context variables, `globalMap` values and method calls are possible (`context.my_value`). Optional fields can stay empty. |
+| **Component list** | Selection of another component of the job, for example a connection component. |
+| **Closed list** | Selection of one of the predefined values. |
+| **Table** | List of entries, each with its own columns. The type of each column is given. |
+| **Check box** | On or off. |
+
+Check boxes and lists are fixed when the job code is generated and cannot be set by a context variable. Some fields are only visible under the conditions given in their description.
 
 ### Connections
 
-| Setting (UI label) | Internal name | Default | Description |
-|---|---|---|---|
-| Source connection | `CONNECTION_SOURCE` | – | Connection component used to read. Any database with a JDBC driver. |
-| Target connection | `CONNECTION_TARGET` | – | Connection component used to write. Hidden in backup-only mode. |
-| Close connections | `CLOSE_CONNECTIONS` | **true** | Closes the source and the target connection after the transfer. **Switch this off** if the connections are used afterwards: within an iteration (otherwise the second iteration fails with *"Source connection is already closed!"*), with an external commit, or for further components. |
+| Setting (UI label) | Internal name | Input | Default | Description |
+|---|---|---|---|---|
+| Source connection | `CONNECTION_SOURCE` | Component list | – | Connection component used to read. Any database with a JDBC driver. |
+| Target connection | `CONNECTION_TARGET` | Component list | – | Connection component used to write. Hidden in backup-only mode. |
+| Close connections | `CLOSE_CONNECTIONS` | Check box | **true** | Closes the source and the target connection after the transfer. **Switch this off** if the connections are used afterwards: within an iteration (otherwise the second iteration fails with *"Source connection is already closed!"*), with an external commit, or for further components. |
 
 ### Source
 
-| Setting (UI label) | Internal name | Default | Description |
-|---|---|---|---|
-| Self defined source query | `USE_QUERY` | false | If checked, the source is the query in *Query*. Otherwise the source is a table. |
-| Query | `SOURCE_QUERY` | – | Source query. A trailing `;` is removed. Column names (or aliases) of the query are used for the mapping. |
-| Source table | `SOURCE_TABLE` | – | Source table, optionally as `schema.table`. Without a schema, the component takes the schema/database from the source connection component (if it publishes one). |
-| Source table where clause | `SOURCE_WHERE` | – | Filter for the generated query. The keyword `where` is added automatically unless the text already starts with lowercase `where`. Write the condition without the keyword (or with lowercase `where`); `WHERE` in capitals leads to `where WHERE ...`. |
+| Setting (UI label) | Internal name | Input | Default | Description |
+|---|---|---|---|---|
+| Self defined source query | `USE_QUERY` | Check box | false | If checked, the source is the query in *Query*. Otherwise the source is a table. |
+| Query | `SOURCE_QUERY` | Java code (String, SQL editor) | – | Source query. A trailing `;` is removed. Column names (or aliases) of the query are used for the mapping. |
+| Source table | `SOURCE_TABLE` | Java code (String) | – | Source table, optionally as `schema.table`. Without a schema, the component takes the schema/database from the source connection component (if it publishes one). |
+| Source table where clause | `SOURCE_WHERE` | Java code (String) | – | Filter for the generated query. The keyword `where` is added automatically unless the text already starts with lowercase `where`. Write the condition without the keyword (or with lowercase `where`); `WHERE` in capitals leads to `where WHERE ...`. |
 
 ### Target
 
-| Setting (UI label) | Internal name | Default | Description |
-|---|---|---|---|
-| Target table | `TARGET_TABLE` | – | Target table, optionally as `schema.table`. Without a schema the component uses the schema published by the connection component (global variable `tableschema_<connection>`) or else the current schema of the target connection. |
-| Strict field mapping | `STRICT_FIELD_MAPPING` | **true** | Every target column must have a source column **and** every source column must have a target column. Otherwise the transfer stops before writing. See [Column mapping rules](#column-mapping-rules). |
-| Strict field mapping for source fields | `STRICT_SOURCE_FIELD_MAPPING` | false | Only visible if *Strict field mapping* is off. Every source column must have a target column; target columns without a source column are allowed. |
-| Allow mapping of fields with slash replaced | `ALLOW_TOLERANT_FIELD_MAPPING` | true | Before comparing names, `/` and spaces are replaced by `_` (e.g. source column `net/gross` matches target column `net_gross`). |
-| Only Update, No Insert | `ONLY_UPDATE_NO_INSERT` | false | Executes `update <table> set <non-key columns> = ? where <key columns> = ?` instead of inserts. The key is the primary key of the target table, or its first unique index if there is no primary key. If the target table has no key, or the key columns are excluded, the transfer stops with an error before anything is written (versions before this check generated an `update` without `where` clause and overwrote all rows). |
-| Truncate target table | `TARGET_TRUNCATE` | false | Truncates the target table before the transfer. Hidden in update mode. **The generic component executes `truncate table <table> immediate`**, which is DB2 syntax and fails on most other databases. For other databases use a specific variant, or truncate with a `tDBRow` component before. |
+| Setting (UI label) | Internal name | Input | Default | Description |
+|---|---|---|---|---|
+| Target table | `TARGET_TABLE` | Java code (String) | – | Target table, optionally as `schema.table`. Without a schema the component uses the schema published by the connection component (global variable `tableschema_<connection>`) or else the current schema of the target connection. |
+| Strict field mapping | `STRICT_FIELD_MAPPING` | Check box | **true** | Every target column must have a source column **and** every source column must have a target column. Otherwise the transfer stops before writing. See [Column mapping rules](#column-mapping-rules). |
+| Strict field mapping for source fields | `STRICT_SOURCE_FIELD_MAPPING` | Check box | false | Only visible if *Strict field mapping* is off. Every source column must have a target column; target columns without a source column are allowed. |
+| Allow mapping of fields with slash replaced | `ALLOW_TOLERANT_FIELD_MAPPING` | Check box | true | Before comparing names, `/` and spaces are replaced by `_` (e.g. source column `net/gross` matches target column `net_gross`). |
+| Only Update, No Insert | `ONLY_UPDATE_NO_INSERT` | Check box | false | Executes `update <table> set <non-key columns> = ? where <key columns> = ?` instead of inserts. The key is the primary key of the target table, or its first unique index if there is no primary key. If the target table has no key, or the key columns are excluded, the transfer stops with an error before anything is written (versions before this check generated an `update` without `where` clause and overwrote all rows). |
+| Truncate target table | `TARGET_TRUNCATE` | Check box | false | Truncates the target table before the transfer. Hidden in update mode. **The generic component executes `truncate table <table> immediate`**, which is DB2 syntax and fails on most other databases. For other databases use a specific variant, or truncate with a `tDBRow` component before. |
 
 ### Column handling
 
-| Setting (UI label) | Internal name | Default | Description |
-|---|---|---|---|
-| Trim text values | `TRIM_TEXT_VALUES` | false | Removes leading and trailing whitespace from text values read from the source. |
-| Remove none-UTF8 characters in char typed field content read from source | `REMOVE_NONE_UTF8_CHARACTERS` | false | Removes characters outside the Unicode Basic Multilingual Plane (4-byte UTF-8 characters such as emojis). Useful for targets that only accept 3-byte UTF-8 (e.g. MySQL `utf8`/`utf8mb3`). **Only works for columns mapped to the Java type `String`** in the *Custom Type Mapping* (advanced settings). |
-| Enable exclude columns | `ALLOW_EXCLUDE_COLUMNS` | false | Shows the table *Source or Target Columns to Exclude*. |
-| Source or Target Columns to Exclude | `EXCLUDE_COLUMNS` | – | Column names (case-insensitive) that are not written. The column is removed from the insert/update statement, so the database default applies (typical use: auto-increment or identity columns). In strict mode an excluded source column without target column does not cause an error. The source query itself is **not** changed (it is still `select *`). An exclusion is ignored if the same column has a fixed value. |
-| Enable columns with fixed values | `ALLOW_FIXED_COLUMN_VALUES` | false | Shows the table *Columns with fixed values*. |
-| Columns with fixed values | `FIXED_COLUMN_VALUES` | – | Additional target columns with a value that is the same for all rows. *Column*: target column name. *Value*: Java expression, evaluated **once** at the start of the component (e.g. `context.load_id`, `TalendDate.getCurrentDate()`). Empty value means `null`. A fixed value is only used if the source does not deliver a column with the same name: if it does, the source value wins. Use a self-defined query without that column in this case. |
+| Setting (UI label) | Internal name | Input | Default | Description |
+|---|---|---|---|---|
+| Trim text values | `TRIM_TEXT_VALUES` | Check box | false | Removes leading and trailing whitespace from text values read from the source. |
+| Remove none-UTF8 characters in char typed field content read from source | `REMOVE_NONE_UTF8_CHARACTERS` | Check box | false | Removes characters outside the Unicode Basic Multilingual Plane (4-byte UTF-8 characters such as emojis). Useful for targets that only accept 3-byte UTF-8 (e.g. MySQL `utf8`/`utf8mb3`). **Only works for columns mapped to the Java type `String`** in the *Custom Type Mapping* (advanced settings). |
+| Enable exclude columns | `ALLOW_EXCLUDE_COLUMNS` | Check box | false | Shows the table *Source or Target Columns to Exclude*. |
+| Source or Target Columns to Exclude | `EXCLUDE_COLUMNS` | Table: *Column* Java code (String) | – | Column names (case-insensitive) that are not written. The column is removed from the insert/update statement, so the database default applies (typical use: auto-increment or identity columns). In strict mode an excluded source column without target column does not cause an error. The source query itself is **not** changed (it is still `select *`). An exclusion is ignored if the same column has a fixed value. |
+| Enable columns with fixed values | `ALLOW_FIXED_COLUMN_VALUES` | Check box | false | Shows the table *Columns with fixed values*. |
+| Columns with fixed values | `FIXED_COLUMN_VALUES` | Table: *Column* Java code (String), *Value* Java code (any type) | – | Additional target columns with a value that is the same for all rows. *Column*: target column name. *Value*: Java expression, evaluated **once** at the start of the component (e.g. `context.load_id`, `TalendDate.getCurrentDate()`). Empty value means `null`. A fixed value is only used if the source does not deliver a column with the same name: if it does, the source value wins. Use a self-defined query without that column in this case. |
 
 ### Error handling
 
-| Setting (UI label) | Internal name | Default | Description |
-|---|---|---|---|
-| Die on error | `DIE_ON_ERROR` | true | If checked, the first read or write error stops the transfer, rolls back the uncommitted data and throws an exception in the job. If unchecked, a failing write batch is skipped and the transfer continues; the component finishes without exception and sets `SUCCESSFUL` to false. See [Error handling](#error-handling). |
+| Setting (UI label) | Internal name | Input | Default | Description |
+|---|---|---|---|---|
+| Die on error | `DIE_ON_ERROR` | Check box | true | If checked, the first read or write error stops the transfer, rolls back the uncommitted data and throws an exception in the job. If unchecked, a failing write batch is skipped and the transfer continues; the component finishes without exception and sets `SUCCESSFUL` to false. See [Error handling](#error-handling). |
 
 ### Backup file
 
-| Setting (UI label) | Internal name | Default | Description |
-|---|---|---|---|
-| Backup Data in File | `BACKUP_DATA` | false | Writes all read rows into a CSV file in addition to the target table. |
-| Only backup in file, no inserts in target table | `BACKUP_DATA_ONLY` | false | Only visible with *Backup Data in File*. Writes only the file: no target connection, no target table, no truncate. |
-| Backup File or Directory | `BACKUP_FILE` | – | Absolute path. If the path is an existing directory or ends with `/`, the file name is `<target table>.csv` in this directory. **In backup-only mode always give a file path**: the directory variant needs the target table name, which is not available in this mode. Missing parent directories are created. |
-| Backup file char set | `BACKUP_FILE_CHARSET` | `"UTF-8"` | Character encoding of the file. |
-| Write header | `BACKUP_FILE_WRITE_HEADER` | false | Writes a first line with the column names (lowercase, as delivered by the source, plus fixed-value columns). |
-| Field Quote Char | `FIELD_ENCLOSURE` | `"\""` | Character around text and date values. |
-| Use Quoting for all types | `USE_QUOTING_FOR_ALL` | false | Also quotes numbers and booleans. |
-| Line End Characters | `LINE_END` | `"\n"` | Line delimiter. |
-| Null Value Replacement (incl. quote char if necessary) | `NULL_REPLACEMENT` | `"\\N"` | Text written for `null` values. Written without quotes; include them here if needed. |
-| Field Separator | `FIELD_SEPARATOR` | `";"` | Delimiter between values. |
-| Export boolean as number | `EXPORT_BOOL_AS_NUMBER` | false | Writes booleans as `1`/`0` instead of `true`/`false`. |
+| Setting (UI label) | Internal name | Input | Default | Description |
+|---|---|---|---|---|
+| Backup Data in File | `BACKUP_DATA` | Check box | false | Writes all read rows into a CSV file in addition to the target table. |
+| Only backup in file, no inserts in target table | `BACKUP_DATA_ONLY` | Check box | false | Only visible with *Backup Data in File*. Writes only the file: no target connection, no target table, no truncate. |
+| Backup File or Directory | `BACKUP_FILE` | Java code (String, file path) | – | Absolute path. If the path is an existing directory or ends with `/`, the file name is `<target table>.csv` in this directory. **In backup-only mode always give a file path**: the directory variant needs the target table name, which is not available in this mode. Missing parent directories are created. |
+| Backup file char set | `BACKUP_FILE_CHARSET` | Java code (String) | `"UTF-8"` | Character encoding of the file. |
+| Write header | `BACKUP_FILE_WRITE_HEADER` | Check box | false | Writes a first line with the column names (lowercase, as delivered by the source, plus fixed-value columns). |
+| Field Quote Char | `FIELD_ENCLOSURE` | Java code (String) | `"\""` | Character around text and date values. |
+| Use Quoting for all types | `USE_QUOTING_FOR_ALL` | Check box | false | Also quotes numbers and booleans. |
+| Line End Characters | `LINE_END` | Java code (String) | `"\n"` | Line delimiter. |
+| Null Value Replacement (incl. quote char if necessary) | `NULL_REPLACEMENT` | Java code (String) | `"\\N"` | Text written for `null` values. Written without quotes; include them here if needed. |
+| Field Separator | `FIELD_SEPARATOR` | Java code (String) | `";"` | Delimiter between values. |
+| Export boolean as number | `EXPORT_BOOL_AS_NUMBER` | Check box | false | Writes booleans as `1`/`0` instead of `true`/`false`. |
 
 ### Measurement
 
-| Setting (UI label) | Internal name | Default | Description |
-|---|---|---|---|
-| Measure time range (min/max Date) | `MEASURE_TIME_RANGE` | false | Tracks the minimum and maximum of a date column while reading. |
-| Time range column | `TIME_RANGE_COLUMN` | – | Name of a source column (case-insensitive). Values must arrive as `java.util.Date` (incl. `java.sql.Date`/`Timestamp`) or `Long`; other types are ignored. Result in `TIME_RANGE_START` / `TIME_RANGE_END`. Typical use: remember the loaded period for the next delta load. |
-| Measure value range (min/max value) | `MEASURE_VALUE_RANGE` | false | Tracks the minimum and maximum of a column while reading. |
-| Value range column | `VALUE_RANGE_COLUMN` | – | Name of a source column. Numbers are compared numerically, strings alphabetically. Result as String in `VALUE_RANGE_START` / `VALUE_RANGE_END`. Must be a different column than the time range column. |
+| Setting (UI label) | Internal name | Input | Default | Description |
+|---|---|---|---|---|
+| Measure time range (min/max Date) | `MEASURE_TIME_RANGE` | Check box | false | Tracks the minimum and maximum of a date column while reading. |
+| Time range column | `TIME_RANGE_COLUMN` | Java code (String) | – | Name of a source column (case-insensitive). Values must arrive as `java.util.Date` (incl. `java.sql.Date`/`Timestamp`) or `Long`; other types are ignored. Result in `TIME_RANGE_START` / `TIME_RANGE_END`. Typical use: remember the loaded period for the next delta load. |
+| Measure value range (min/max value) | `MEASURE_VALUE_RANGE` | Check box | false | Tracks the minimum and maximum of a column while reading. |
+| Value range column | `VALUE_RANGE_COLUMN` | Java code (String) | – | Name of a source column. Numbers are compared numerically, strings alphabetically. Result as String in `VALUE_RANGE_START` / `VALUE_RANGE_END`. Must be a different column than the time range column. |
 
 ## Advanced settings
 
-| Setting (UI label) | Internal name | Default | Description |
-|---|---|---|---|
-| Log interval in seconds | `LOG_INTERVAL` | 5 | Interval for progress messages and for checking whether the transfer has finished. Every transfer takes at least about one interval, so use `1` when iterating over many small tables. `0` switches the progress messages off (the check then runs every second). |
-| Enable check target connection while idle | `ENABLE_CHECK_CONNECTION` | false | While the source query is still running and no row has arrived yet, the component executes a statement on the target connection every log interval. Prevents the target connection from being dropped by timeouts or firewalls during long source queries. Needs a log interval > 0. |
-| Statement to simply test the connection (must be something very cheap!) | `CHECK_CONNECTION_STATEMENT` | `"select 1"` | The keep-alive statement. Use a statement valid for the target database (e.g. `"select 1 from dual"` for Oracle, `"select 1 from sysibm.sysdummy1"` for DB2). |
-| Source select fetch size | `SOURCE_FETCHSIZE` | 10000 | Number of rows the driver fetches per round trip. See [Performance](#performance). |
-| Insert Batch size | `TARGET_BATCHSIZE` | 10000 | Number of rows per JDBC batch. After each batch the component commits (unless an external commit is used). |
-| Use a separate tDBCommit component to commit all at once and do not commit the batches within the transfer | `USE_EXTERNAL_COMMIT_COMPONENT` | false | No commits by the component. Commit (or roll back) with a commit component on the target connection afterwards. Requires *Close connections* to be off. See [Commit and transaction behaviour](#commit-and-transaction-behaviour). |
-| Logout query | `LOG_QUERY_SQL` | false | Only in the generic component. **Has no effect** in the current version; the source query is always logged at INFO level. |
-| Logout insert statement | `LOG_INSERT_SQL` | false | Only in the generic component. **Has no effect** in the current version; the target statement is always logged at INFO level. |
-| Custom Type Mapping | `DB_JAVA_TYPE_MAP` | – | Defines how values of a source database type are read. *DB-Type*: type name as reported by the source driver, **in upper case** (e.g. `"NUMBER"`, `"TINYINT"`, `"TIMESTAMPTZ"`). *Java-Type*: BigDecimal, Boolean, Byte, Date, Double, Float, Integer, Long, Short, String, Timestamp, Time. Types not listed are read with `getObject()` and passed as they are. Use it when the target rejects the Java object the source driver delivers. |
-| Additional SQL Keywords (comma separated list) | `ADDITIONAL_KEYWORDS` | – | Extra words that must be quoted as identifiers in the generated SQL, separated by `,`, `;` or `|`. The keywords reported by the JDBC drivers are already known. Use it if a column or table name is a reserved word the driver does not report. |
-| Add application name as comment to the statements | `ADD_APPLICATION_NAME_AS_COMMENT` | **true** | Prefixes the source query and the target statement with `/* ApplicationName=<name> */`, so database monitoring shows which job runs the statement. Switch it off for SAP HANA as source (error *"SQL statement would generate a row count"*). |
-| Application name | `APPLICATION_NAME` | `jobName + "." + currentComponent` | Name used in the comment. |
-| Reuse the data model information for further runs | `REUSE_DATA_MODEL` | false | Keeps the metadata read from the target database in memory (per target table name, for the whole JVM). Speeds up repeated transfers into the same table, e.g. in loops. Changes of the table structure during the job run are then not noticed. |
-| Set zero dates as NULL in target table | `SET_ZERO_DATE_TO_NULL` | false | Converts "zero dates" (MySQL `0000-00-00`) to `null`: both when the source driver throws an error mentioning "zero" and when writing date values before year 1. |
-| Ignore errors while reading fields | `IGNORE_READ_FIELD_ERRORS` | false | If reading a single value fails, the value becomes `null` and a warning is logged instead of stopping the transfer. |
+| Setting (UI label) | Internal name | Input | Default | Description |
+|---|---|---|---|---|
+| Log interval in seconds | `LOG_INTERVAL` | Java code (number) | 5 | Interval for progress messages and for checking whether the transfer has finished. Every transfer takes at least about one interval, so use `1` when iterating over many small tables. `0` switches the progress messages off (the check then runs every second). |
+| Enable check target connection while idle | `ENABLE_CHECK_CONNECTION` | Check box | false | While the source query is still running and no row has arrived yet, the component executes a statement on the target connection every log interval. Prevents the target connection from being dropped by timeouts or firewalls during long source queries. Needs a log interval > 0. |
+| Statement to simply test the connection (must be something very cheap!) | `CHECK_CONNECTION_STATEMENT` | Java code (String) | `"select 1"` | The keep-alive statement. Use a statement valid for the target database (e.g. `"select 1 from dual"` for Oracle, `"select 1 from sysibm.sysdummy1"` for DB2). |
+| Source select fetch size | `SOURCE_FETCHSIZE` | Java code (String or Integer) | 10000 | Number of rows the driver fetches per round trip. See [Performance](#performance). |
+| Insert Batch size | `TARGET_BATCHSIZE` | Java code (String or Integer) | 10000 | Number of rows per JDBC batch. After each batch the component commits (unless an external commit is used). |
+| Use a separate tDBCommit component to commit all at once and do not commit the batches within the transfer | `USE_EXTERNAL_COMMIT_COMPONENT` | Check box | false | No commits by the component. Commit (or roll back) with a commit component on the target connection afterwards. Requires *Close connections* to be off. See [Commit and transaction behaviour](#commit-and-transaction-behaviour). |
+| Logout query | `LOG_QUERY_SQL` | Check box | false | Only in the generic component. **Has no effect** in the current version; the source query is always logged at INFO level. |
+| Logout insert statement | `LOG_INSERT_SQL` | Check box | false | Only in the generic component. **Has no effect** in the current version; the target statement is always logged at INFO level. |
+| Custom Type Mapping | `DB_JAVA_TYPE_MAP` | Table: *DB type* Java code (String), *Java type* closed list | – | Defines how values of a source database type are read. *DB-Type*: type name as reported by the source driver, **in upper case** (e.g. `"NUMBER"`, `"TINYINT"`, `"TIMESTAMPTZ"`). *Java-Type*: BigDecimal, Boolean, Byte, Date, Double, Float, Integer, Long, Short, String, Timestamp, Time. Types not listed are read with `getObject()` and passed as they are. Use it when the target rejects the Java object the source driver delivers. |
+| Additional SQL Keywords (comma separated list) | `ADDITIONAL_KEYWORDS` | Java code (String) | – | Extra words that must be quoted as identifiers in the generated SQL, separated by `,`, `;` or `|`. The keywords reported by the JDBC drivers are already known. Use it if a column or table name is a reserved word the driver does not report. |
+| Add application name as comment to the statements | `ADD_APPLICATION_NAME_AS_COMMENT` | Check box | **true** | Prefixes the source query and the target statement with `/* ApplicationName=<name> */`, so database monitoring shows which job runs the statement. Switch it off for SAP HANA as source (error *"SQL statement would generate a row count"*). |
+| Application name | `APPLICATION_NAME` | Java code (String) | `jobName + "." + currentComponent` | Name used in the comment. |
+| Reuse the data model information for further runs | `REUSE_DATA_MODEL` | Check box | false | Keeps the metadata read from the target database in memory (per target table name, for the whole JVM). Speeds up repeated transfers into the same table, e.g. in loops. Changes of the table structure during the job run are then not noticed. |
+| Set zero dates as NULL in target table | `SET_ZERO_DATE_TO_NULL` | Check box | false | Converts "zero dates" (MySQL `0000-00-00`) to `null`: both when the source driver throws an error mentioning "zero" and when writing date values before year 1. |
+| Ignore errors while reading fields | `IGNORE_READ_FIELD_ERRORS` | Check box | false | If reading a single value fails, the value becomes `null` and a warning is logged instead of stopping the transfer. |
 
 ## Column mapping rules
 

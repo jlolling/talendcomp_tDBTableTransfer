@@ -2,7 +2,7 @@
 
 Variant of [tDBTableTransfer](tDBTableTransfer.md) for **MySQL or MariaDB as target database**. The source can be any JDBC database.
 
-> **Applies to:** component version 17.1 (`pom.xml`), code state December 2026.
+> **Applies to:** component version 17.2 (`pom.xml`), code state December 2026.
 > This document only describes what differs from the generic component. All other settings, the column mapping, the commit behaviour, the backup file format, the return values and the troubleshooting table are described in [tDBTableTransfer.md](tDBTableTransfer.md) and apply unchanged.
 
 ## Differences at a glance
@@ -23,7 +23,7 @@ Variant of [tDBTableTransfer](tDBTableTransfer.md) for **MySQL or MariaDB as tar
 
 ### Disable keys while importing (`TARGET_DISABLE_KEYS`)
 
-Basic settings, default **false**. Only effective if *On conflict* is *Raise error* and *Only Update, No Insert* is off.
+Basic settings, check box, default **false**. Only effective if *On conflict* is *Raise error* and *Only Update, No Insert* is off.
 
 - Executes `SET UNIQUE_CHECKS = 0` on the target connection before the transfer and `SET UNIQUE_CHECKS = 1` at the end of the component.
 - This speeds up large loads into InnoDB tables with unique secondary indexes.
@@ -33,7 +33,7 @@ Basic settings, default **false**. Only effective if *On conflict* is *Raise err
 
 ### On conflict (`ON_CONFLICT`)
 
-Basic settings, visible when *Only backup in file* and *Only Update, No Insert* are off. Default: **Raise error**.
+Basic settings, closed list with the values `RAISE_ERROR`, `IGNORE` and `UPDATE`, visible when *Only backup in file* and *Only Update, No Insert* are off. Default: **Raise error**.
 
 | Option | Generated statement | Behaviour |
 |---|---|---|

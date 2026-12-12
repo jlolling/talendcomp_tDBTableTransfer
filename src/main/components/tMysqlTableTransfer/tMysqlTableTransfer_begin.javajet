@@ -236,7 +236,7 @@
 	<%=cid%>.setup();
 	// memorize query
   	globalMap.put("<%=cid%>_SOURCE_QUERY", <%=cid%>.getSourceQuery());
-<%  if (sourceTable != null && sourceTable.isEmpty() == false) { %>
+<%  if (useQuery == false && sourceTable != null && sourceTable.isEmpty() == false) { %>
    globalMap.put("<%=cid%>_SOURCE_TABLE", <%=sourceTable%>);
 <%  } %>
 <%  if (outputToTable) { %>

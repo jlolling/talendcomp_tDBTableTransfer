@@ -4,7 +4,7 @@
 	<modelVersion>4.0.0</modelVersion>
 	<groupId>de.jlo.talendcomp</groupId>
 	<artifactId>jlo-talendcomp-tabletransfer</artifactId>
-	<version>17.2</version>
+	<version>17.3</version>
 	<name>Table Transfer Components</name>
 	<organization>
 		<name>Jan Lolling</name>
@@ -37,9 +37,25 @@
 			<version>42.7.12</version>
 			<scope>test</scope>
 		</dependency>
+		<dependency>
+			<!-- runs the javajet templates in the tests (Test*Templates*,
+			Test*Generated) -->
+			<groupId>io.github.jlolling</groupId>
+			<artifactId>mock-talend-javajet</artifactId>
+			<version>1.0</version>
+			<scope>test</scope>
+		</dependency>
 	</dependencies>
 	<build>
 		<plugins>
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-compiler-plugin</artifactId>
+				<version>3.13.0</version>
+				<configuration>
+					<release>17</release>
+				</configuration>
+			</plugin>
 			<plugin>
 				<groupId>de.cimt.talendcomp</groupId>
 				<artifactId>cimt-talendcomp-maven-plugin</artifactId>

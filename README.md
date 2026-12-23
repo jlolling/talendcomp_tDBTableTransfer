@@ -1,6 +1,9 @@
 # Component to transfer tables or queries in a fast manner from one database to another.
 The source database can by different from the target database.
 
+## Compatibility
+The components work with Talend Studio and with [Talaxie](https://talaxie.github.io/) ([talaxie.deilink.fr](https://talaxie.deilink.fr)), the open source alternative to Talend Studio.
+
 ## Documentation
 
 - [tDBTableTransfer](doc/tDBTableTransfer.md): generic component for any JDBC target database (main documentation, describes all settings)

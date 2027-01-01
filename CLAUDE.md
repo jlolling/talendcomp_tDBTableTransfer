@@ -14,6 +14,7 @@ mvn test -Dtest=SomeTest#someMethod   # single test class or method
 
 Java 17 (`release` in the compiler plugin; needs Talend 8 or Talaxie); `cimt-talendcomp-maven-plugin` 5.2.1: the components are assembled in the phase `install`, `mvn package` only builds the jar. `custom_component_folder` is defined in `~/.m2/settings.xml`.
 These tests reference local paths, servers or credentials on the author's machine and will likely fail elsewhere: `PostgresqlTableTransferTest`. Use `-DskipTests` when they are unavailable.
+Since 17.4 a unique index is recognized with every numeric type of `NON_UNIQUE` (Oracle returns no `Integer`): a target table with a unique index and no primary key gets its key from that index on Oracle too.
 
 ## Structure
 

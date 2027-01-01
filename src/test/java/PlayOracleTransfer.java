@@ -5,7 +5,7 @@ public class PlayOracleTransfer extends TalendTest {
 	private Connection connectionInput = null;
 	private Connection connectionOutput = null;
 	private static final String configFileIn = "/Data/projects/lufthansa/svn/AMOS_DLH_LCAG_CONFIG/amos_transfer/config/context_AMOS_TRANSFER.properties";
-	private static final String configFileOut = "/Data/Talend/testdata/oracle_test_db.properties";
+	private static final String configFileOut = "/Users/jlolling/development/testdata/oracle_test_db.properties";
 
 	public static void main(String[] args) {
 		try {
